@@ -13,7 +13,7 @@
     <!-- Poster image -->
      <img
         class="c-video__poster"
-        src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg"
+        src="/path/to/poster.jpg"
         alt="">
 
     <!-- Play button -->
@@ -23,7 +23,8 @@
      <div
         class="c-video__player w-1/2"
         data-class="w-full h-full"
-        data-src-mp4="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4">
+        data-src-webm="/path/to/video.webm"
+        data-src-mp4="/path/to/video.mp4">
      </div>
  </div>
  */
