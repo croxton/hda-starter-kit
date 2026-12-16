@@ -62,7 +62,14 @@ export default class HtmxInit {
                 init : function() {
                     // On page load, cache the initial dom state of preserved
                     // elements before they are manipulated by JS
-                    saveToCache(document, 'now');
+                    function initCache() {
+                        saveToCache(document, 'now');
+                    }
+                    if (document.readyState === 'loading') {
+                        document.addEventListener('DOMContentLoaded', initCache);
+                    } else {
+                        initCache();
+                    }
                 },
 
                 onEvent : function(name, event) {
@@ -101,7 +108,8 @@ export default class HtmxInit {
                     if (name === 'htmx:historyRestore') {
                         // Update the cache of preserved elements that will be
                         // restored on the next request that triggers a history save
-                        let restored = event?.detail?.item?.content;
+                        // (cache hit: item.content, cache miss: serverResponse)
+                        let restored = event?.detail?.item?.content ?? event?.detail?.serverResponse;
                         if (restored) {
                             let restoredDOM = new DOMParser().parseFromString(restored, "text/html");
                             if (restoredDOM) {
@@ -113,41 +121,26 @@ export default class HtmxInit {
             });
         })();
 
-        // handle response error
-        htmx.on('htmx:responseError', (event) => {
-            // hard redirect to final path, to let Craft handle it
-            let path = event.detail.pathInfo.finalRequestPath ?? event.detail.pathInfo.finalPath ?? null;
+        // handle response and swap errors:
+        // hard redirect to final path, to let Craft handle it
+        function redirectToFinalPath(event) {
+            // pathInfo is absent for swaps that weren't made by a request (htmx 2)
+            let pathInfo = event?.detail?.pathInfo;
+            let path = pathInfo?.responsePath ?? pathInfo?.finalRequestPath ?? null;
             if (path) {
                 try {
-                    let redirectUrl = new URL(path);
-                    if (redirectUrl) {
-                        if (redirectUrl.origin === window.location.origin) {
-                            window.location.href = path;
-                        }
+                    // paths may be relative, so resolve against the current location
+                    let redirectUrl = new URL(path, window.location.href);
+                    if (redirectUrl.origin === window.location.origin) {
+                        window.location.href = redirectUrl.href;
                     }
                 } catch (e) {
                     // ignore
                 }
             }
-        });
-
-        // handle swap error
-        htmx.on('htmx:swapError', (event) => {
-            // hard redirect to final path, to let Craft handle it
-            let path = event.detail.pathInfo.finalRequestPath ?? event.detail.pathInfo.finalPath ?? null;
-            if (path) {
-                try {
-                    let redirectUrl = new URL(path);
-                    if (redirectUrl) {
-                        if (redirectUrl.origin === window.location.origin) {
-                            window.location.href = path;
-                        }
-                    }
-                } catch (e) {
-                    // ignore
-                }
-            }
-        });
+        }
+        htmx.on('htmx:responseError', redirectToFinalPath);
+        htmx.on('htmx:swapError', redirectToFinalPath);
 
         // This extension adds the X-Requested-With header to requests with the value "XMLHttpRequest".
         htmx.defineExtension('ajax-header', {

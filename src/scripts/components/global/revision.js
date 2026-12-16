@@ -10,7 +10,8 @@ class Revision {
         htmx.on('htmx:afterSwap', (htmxEvent) => {
 
             // the latest application revision value
-            let revision = htmxEvent.detail.xhr.getResponseHeader('x-revision');
+            // (htmx 2 swaps without a request, e.g. history restores, have no xhr)
+            let revision = htmxEvent.detail.xhr?.getResponseHeader('x-revision');
 
             // Revision header isn't set for Sprig requests
             if (revision) {

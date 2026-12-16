@@ -9,14 +9,31 @@ export default class LoadComponents {
     registered = []; // ALL registered components
     loaded = []; // Only loaded component objects
 
+    restoring = false; // a history restore is swapping content (htmx >= 2.0.5)
+
     constructor() {
+        // htmx >= 2.0.5 restores history (cache hit or miss) with its standard swap,
+        // which fires htmx:afterSwap just before htmx:historyRestore. Flag these so
+        // components are refreshed only once, by the htmx:historyRestore handler.
+        // Earlier versions (1.9.x, 2.0.0-2.0.4) don't fire htmx:historyCacheHit, and fire
+        // htmx:historyCacheMissLoad without an htmx:afterSwap, so the flag is harmless.
+        htmx.on('htmx:historyCacheHit', () => {
+            this.restoring = true;
+        });
+        htmx.on('htmx:historyCacheMissLoad', () => {
+            this.restoring = true;
+        });
         htmx.on('htmx:afterSwap', (htmxEvent) => {
-            htmx.config.currentTargetId = htmxEvent.target.id;
+            if (this.restoring) {
+                return;
+            }
+            htmx.config.currentTargetId = htmxEvent.target.id || null;
             for (const [key, entry] of Object.entries(this.registered)) {
                 this.lifeCycle(entry);
             }
         });
         htmx.on('htmx:historyRestore', (htmxEvent) => {
+            this.restoring = false;
             htmx.config.currentTargetId = null;
             for (const [key, entry] of Object.entries(this.registered)) {
                 this.lifeCycle(entry);

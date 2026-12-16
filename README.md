@@ -9,7 +9,7 @@ A solid platform for front-end development, following the [Hypermedia Driven App
 Includes a working demo featuring full page transitions and example `Alpine.js`, `Vue 3` and vanilla JS components.
 
 * [Laravel Mix 6](https://laravel-mix.com/) / [Webpack 5](https://webpack.js.org/) / [PostCSS 8](https://postcss.org/) - provides a robust ES6 development environment with script and style injection (HMR, file watching)
-* [htmx](https://htmx.org/) for HTML-over-the-wire 
+* [htmx](https://htmx.org/) (2.x, or 1.9.x) for HTML-over-the-wire 
 * [Tailwind CSS](https://tailwindcss.com/) for utility-first CSS
 * [Alpine.js](https://alpinejs.dev/) + [Async Alpine](https://github.com/Accudio/async-alpine) for composing behaviour directly in markup, with support for asynchronous on-demand components
 * [Vue.js](https://vuejs.org/) (v3) for complex reactive applications using SFCs
