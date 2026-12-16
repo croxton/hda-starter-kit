@@ -255,11 +255,43 @@ mix.copyDirectory(
  * https://webpack.js.org/configuration/dev-server/
  */
 const chokidar = require('chokidar');
+const net = require('net');
 
 const devServerHttps = config.devProxyDomain.includes("https://");
-const devProxyHostname = new URL(
+const devProxyUrl = new URL(
     /^https?:\/\//.test(config.devProxyDomain) ? config.devProxyDomain : `http://${config.devProxyDomain}`
-).hostname;
+);
+const devProxyHostname = devProxyUrl.hostname;
+const devProxyPort = Number(devProxyUrl.port) || (devProxyUrl.protocol === "https:" ? 443 : 80);
+
+/**
+ * Is the proxied site reachable? Checked with a TCP connection and cached
+ * briefly, so starting or stopping the local site is picked up without a restart.
+ */
+let proxyCheck = { at: 0, reachable: null };
+function proxyTargetReachable() {
+    if (Date.now() - proxyCheck.at < 3000 && proxyCheck.pending) {
+        return proxyCheck.pending;
+    }
+    const pending = new Promise((resolve) => {
+        const socket = net.connect({ host: devProxyHostname, port: devProxyPort });
+        const done = (ok) => { socket.destroy(); resolve(ok); };
+        socket.setTimeout(1000, () => done(false));
+        socket.once("connect", () => done(true));
+        socket.once("error", () => done(false));
+    }).then((reachable) => {
+        if (reachable !== proxyCheck.reachable) {
+            console.log(reachable
+                ? `\n[dev-server] Proxying pages to ${config.devProxyDomain}\n`
+                : `\n[dev-server] ${config.devProxyDomain} is not reachable: serving ./${config.publicFolder} directly.`
+                  + `\n             Set DEFAULT_SITE_URL in .env to proxy your local site.\n`);
+        }
+        proxyCheck.reachable = reachable;
+        return reachable;
+    });
+    proxyCheck = { ...proxyCheck, at: Date.now(), pending };
+    return pending;
+}
 
 mix.options({
     hmrOptions: {
@@ -312,6 +344,32 @@ mix.override((webpackConfig) => {
             middleware: (req, _res, next) => {
                 req.url = req.url.replace(/^\/\//, "/");
                 next();
+            },
+        });
+
+        // When the proxied site can't be reached, serve the public folder
+        // (e.g. the demo pages in web/) instead of returning a proxy error.
+        // Inserted just before the proxy, after webpack-dev-middleware, so
+        // compiled assets are still served from memory with HMR.
+        const express = require(require.resolve("express", {
+            paths: [path.dirname(require.resolve("webpack-dev-server/package.json"))],
+        }));
+        const servePublic = express.static(path.resolve(config.publicFolder));
+        const proxyIndex = middlewares.findIndex((m) => m.name === "http-proxy-middleware");
+        middlewares.splice(proxyIndex === -1 ? middlewares.length : proxyIndex, 0, {
+            name: "public-folder-fallback",
+            middleware: (req, res, next) => {
+                proxyTargetReachable().then((reachable) => {
+                    if (reachable) {
+                        return next();
+                    }
+                    servePublic(req, res, () => {
+                        res.statusCode = 404;
+                        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+                        res.end(`Not found in ./${config.publicFolder}: ${req.url}\n`
+                            + `(${config.devProxyDomain} is not reachable; set DEFAULT_SITE_URL in .env to proxy your local site.)`);
+                    });
+                });
             },
         });
 

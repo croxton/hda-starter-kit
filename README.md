@@ -42,6 +42,8 @@ Node 24.15+ (see `.nvmrc`)
 DEFAULT_SITE_URL=https://mywebsite.test
 ```
 
+  `npm run dev` proxies pages to this site. If the site can't be reached (for example when trying out the kit with no local site), the dev server serves the `web/` folder directly, so the demo pages work at `https://localhost:8080`. It switches back to proxying automatically once the site is reachable.
+
 ## Dependency security
 
 The project `.npmrc` hardens installs:
