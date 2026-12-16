@@ -3,13 +3,16 @@
   "version": "1.2.0",
   "description": "Hypermedia Driven Application starter kit",
   "main": "tailwind.config.js",
+  "engines": {
+    "node": ">=24.15"
+  },
   "scripts": {
-    "dev": "npm run clean && mix watch --hot",
-    "debug": "npm run clean && SOURCE_MAPS=true LINT=true mix watch --hot",
-    "build": "npm run clean && SOURCE_MAPS=false mix --production",
+    "dev": "npm run clean && NODE_OPTIONS=\"--require ./webpack.mix.compat.js\" mix watch --hot",
+    "debug": "npm run clean && SOURCE_MAPS=true LINT=true NODE_OPTIONS=\"--require ./webpack.mix.compat.js\" mix watch --hot",
+    "build": "npm run clean && SOURCE_MAPS=false NODE_OPTIONS=\"--require ./webpack.mix.compat.js\" mix --production",
     "clean": "rimraf web/dist/* web/{,**/}*{json}",
-    "fix-scripts": "eslint --fix 'src/scripts/**/*.{vue,js,jsx,mjs}'",
-    "fix-styles": "stylelint --fix 'src/styles/**/*.{css,scss}'"
+    "fix-scripts": "eslint --fix \"src/scripts/**/*.{vue,js,jsx,mjs}\"",
+    "fix-styles": "stylelint --fix \"src/styles/**/*.{css,scss}\""
   },
   "repository": {
     "type": "git",
@@ -22,62 +25,63 @@
   },
   "homepage": "https://github.com/croxton/laravel-mix-tailwind-starter#readme",
   "devDependencies": {
-    "@babel/eslint-parser": "^7.5.4",
     "@vue-leaflet/vue-leaflet": "^0.10.1",
-    "autoprefixer": "^10.4.12",
-    "eslint": "8.54.0",
-    "eslint-config-standard": "^17.0.0",
-    "eslint-plugin-compat": "^4.2.0",
-    "eslint-plugin-import": "^2.29.0",
-    "eslint-plugin-n": "^16.3.1",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-promise": "^6.1.1",
-    "eslint-plugin-vue": "^9.19.2",
-    "eslint-webpack-plugin": "^4.0.1",
+    "autoprefixer": "^10.7.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-compat": "^7.0.2",
+    "eslint-plugin-vue": "^10.13.0",
+    "eslint-webpack-plugin": "^6.0.0",
+    "globals": "^17.0.0",
     "globby": "^11.1.0",
-    "install": "^0.13.0",
     "laravel-mix": "^6.0.49",
     "laravel-mix-eslint": "^0.2.0",
     "laravel-mix-imagemin": "^1.0.3",
-    "laravel-mix-make-file-hash": "^2.2.0",
     "laravel-mix-polyfill": "^3.0.1",
     "laravel-mix-svg-sprite": "^2.0.0",
-    "npm": "^11.16.0",
-    "postcss": "^8.5.15",
+    "postcss": "^8.5.34",
     "postcss-preset-env": "^9.3.0",
-    "rimraf": "^5.0.5",
-    "sass": "^1.55.0",
+    "rimraf": "^6.1.4",
+    "sass": "^1.109.0",
     "sass-loader": "^13.1.0",
-    "stylelint": "^15.11.0",
-    "stylelint-config-recommended-scss": "^13.1.0",
-    "stylelint-order": "^6.0.3",
-    "stylelint-scss": "^5.3.1",
+    "stylelint": "^18.2.0",
+    "stylelint-config-recommended-scss": "^18.0.0",
+    "stylelint-order": "^9.0.0",
+    "stylelint-scss": "^7.5.0",
     "tailwindcss": "^3.3.5",
-    "vue": "^3.3.9",
+    "vue": "^3.5.47",
+    "vue-eslint-parser": "^10.5.1",
     "vue-loader": "^17.3.1",
-    "webpack": "5.93.0"
+    "webpack": "^5.113.0"
   },
   "dependencies": {
-    "alpinejs": "^3.13.3",
+    "alpinejs": "^3.17.6",
     "async-alpine": "^1.0.0",
     "lazysizes": "^5.3.2",
-    "plyr": "^3.7.3",
+    "plyr": "^3.8.5",
     "pubsub-js": "^1.9.3"
   },
   "overrides": {
+    "webpack-dev-server": "^5.2.7",
+    "webpack-cli": "^5.1.4",
+    "yargs": "^17.7.3",
+    "webpackbar": "^7.0.0",
+    "websocket-driver": "^0.8.3",
+    "svgo": {
+      "css-select": "^7.0.0"
+    },
     "svg-baker": {
-      "postcss": "8.5.15",
-      "micromatch": "4.0.8"
+      "postcss": "$postcss",
+      "micromatch": "^4.0.8"
+    },
+    "imagemin": {
+      "globby": "^11.1.0"
     },
     "sockjs": {
-      "uuid": "11.1.1"
+      "uuid": "^11.1.1"
     },
     "node-notifier": {
-      "uuid": "11.1.1"
+      "uuid": "^11.1.1"
     }
-  },
-  "resolutions": {
-    "webpack": "5.93.0"
   },
   "browserslist": [
     "> 0.5%",

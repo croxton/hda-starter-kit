@@ -28,7 +28,7 @@ Includes a working demo featuring full page transitions and example `Alpine.js`,
 
 ## Requirements
 
-Node 20+
+Node 24.15+ (see `.nvmrc`)
 
 ## Install
 
@@ -36,11 +36,32 @@ Node 20+
 
 * Review the settings in `webpack.mix.settings.js` and `tailwind.config.php`, and customise for your project.
 
-* Create an `.env`  file and add an environment variable `DEFAULT_SITE_URL` pointing to the hostname of your local website.
+* Create an `.env`  file and add an environment variable `DEFAULT_SITE_URL` pointing to the URL of your local website, including the scheme.
 
 ```dotenv
-DEFAULT_SITE_URL=mywebsite.test
+DEFAULT_SITE_URL=https://mywebsite.test
 ```
+
+## Dependency security
+
+The project `.npmrc` hardens installs:
+
+* `ignore-scripts=true`: dependencies' install scripts (`preinstall`, `postinstall` etc.) never run. Nothing in this kit needs them. If you enable `imagemin` and add image-optimiser binaries (e.g. `gifsicle`, `mozjpeg`, `optipng-bin`), download them deliberately with `npm rebuild <package> --ignore-scripts=false`.
+* `min-release-age=7`: npm only installs package versions published at least 7 days ago, which gives the community time to spot compromised releases. For a one-off urgent update, use `npm install <package> --min-release-age=0`.
+* `engine-strict=true`: installs fail on an unsupported Node version.
+
+### Laravel Mix 6 on a current toolchain
+
+Laravel Mix 6 is no longer updated, so `package.json` uses `overrides` to swap its vulnerable dependencies for patched ones. The main one is webpack-dev-server 5, with webpack-cli 5, webpackbar 7 and yargs 17.7.3. `webpack.mix.compat.js` is preloaded by the npm scripts (via `NODE_OPTIONS`) and patches the two places where Mix's toolchain relies on webpack internals that have changed. `webpack.mix.js` translates Mix's dev-server options to the webpack-dev-server 5 format. If you run `mix` directly rather than through the npm scripts, add `NODE_OPTIONS="--require ./webpack.mix.compat.js"`. The `mix watch --hot --https` CLI flag isn't supported: https is chosen automatically from `DEFAULT_SITE_URL`.
+
+### Known `npm audit` findings
+
+These come from inside Laravel Mix 6 and have no patched release that Mix can use. They only affect the build toolchain, not the code shipped to browsers:
+
+* **glob@7** (moderate): Mix uses glob's callback API, which newer glob versions removed. The advisories cover `ignore` patterns and `AbortSignal` handling, and Mix uses neither.
+* **elliptic** via `node-libs-browser` → `crypto-browserify` (low): no fixed version exists. It's only bundled if your front-end code imports Node's `crypto` module.
+
+Also note that npm marks `laravel-mix-svg-sprite@2.0.0` as deprecated ("no longer supported"). The installed tarball is the original 2021 release, verified against the lockfile's integrity hash.
 
 ## Run your desired workflow:
 

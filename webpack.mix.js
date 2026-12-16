@@ -250,48 +250,85 @@ mix.copyDirectory(
 );
 
 /**
- * 🚧 Webpack-dev-server (v4.0.0-beta.2)
+ * 🚧 Webpack-dev-server (v5)
+ * Laravel Mix 6 ships webpack-dev-server v4; package.json overrides it to v5.
+ * https://webpack.js.org/configuration/dev-server/
  */
 const chokidar = require('chokidar');
 
+const devServerHttps = config.devProxyDomain.includes("https://");
+const devProxyHostname = new URL(
+    /^https?:\/\//.test(config.devProxyDomain) ? config.devProxyDomain : `http://${config.devProxyDomain}`
+).hostname;
+
 mix.options({
     hmrOptions: {
-        https: config.devProxyDomain.includes("https://"),
+        // Still read by Mix to write the public/hot file URL
+        https: devServerHttps,
         host: "localhost",
         port: config.devServerPort
     }
 });
 
-// @see https://github.com/webpack/webpack-dev-server/issues/3121
 mix.webpackConfig({
     devServer: {
-        onBeforeSetupMiddleware(server) {
-            chokidar.watch(config.devWatchPaths, {
-                    alwaysStat: true,
-                    atomic: false,
-                    followSymlinks: false,
-                    ignoreInitial: true,
-                    ignorePermissionErrors: true,
-                    persistent: true,
-                    usePolling: true,
-                }
-            ).on('all', () => {
-                server.sendMessage(server.webSocketServer.clients, "content-changed");
-            })
-        },
         open: true,
-        allowedHosts: [config.devProxyDomain],
+        // Hostname of the proxied site, so its pages may open the HMR websocket
+        allowedHosts: [devProxyHostname],
         headers: {
             "Access-Control-Allow-Origin": "*",
             "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, PATCH, OPTIONS",
             "Access-Control-Allow-Headers": "X-Requested-With, content-type, Authorization"
         },
-        proxy: {
-            "**": {
+        proxy: [
+            {
+                context: ["**"],
                 target: config.devProxyDomain,
                 changeOrigin: true,
                 secure: false,
             },
-        },
+        ],
     },
+});
+
+// Mix 6 sets dev server options that webpack-dev-server v5 no longer accepts,
+// so translate them once Mix has finished building its config.
+mix.override((webpackConfig) => {
+    const devServer = webpackConfig.devServer;
+    if (!devServer) {
+        return;
+    }
+
+    delete devServer.https;
+    delete devServer.onBeforeSetupMiddleware;
+
+    devServer.server = devServerHttps ? "https" : "http";
+
+    devServer.setupMiddlewares = (middlewares, server) => {
+        // Mix's fix for hot update chunks requested with a leading double slash
+        // e.g. GET http://localhost:8080//js/app.[hash].hot-update.js
+        middlewares.unshift({
+            name: "mix-double-slash-fix",
+            middleware: (req, _res, next) => {
+                req.url = req.url.replace(/^\/\//, "/");
+                next();
+            },
+        });
+
+        // Full page reload when templates change
+        chokidar.watch(config.devWatchPaths, {
+                alwaysStat: true,
+                atomic: false,
+                followSymlinks: false,
+                ignoreInitial: true,
+                ignorePermissionErrors: true,
+                persistent: true,
+                usePolling: true,
+            }
+        ).on("all", () => {
+            server.sendMessage(server.webSocketServer.clients, "content-changed");
+        });
+
+        return middlewares;
+    };
 });
