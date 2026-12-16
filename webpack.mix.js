@@ -127,6 +127,13 @@ scriptFiles.forEach(scriptFile => {
     mix.js(scriptFile, config.publicBuildFolder).vue()
 });
 
+// Vue compile-time feature flags. Mix 6 defines __VUE_OPTIONS_API__ and
+// __VUE_PROD_DEVTOOLS__, but not this one (added in Vue 3.4)
+// https://vuejs.org/api/compile-time-flags
+mix.define({
+    __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+});
+
 /**
  * 📑 Scripts: Polyfills
  * Automatically add polyfills for target browsers with core-js@3
